@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} | CampusBridge{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="res-head">
+    <h1>{{ student.full_name }}</h1>
+    <p>{{ departments.get(student.department, student.department or '') }}{% if student.semester %} · Semester {{ student.semester }}{% endif %}</p>
+  </div>
+  <section class="panel">
+    <div class="panel-head"><h2>Skills they teach</h2></div>
+    {% for skill in skills %}
+    <article class="campus-row">
+      <h3><a href="{{ url_for('skillswap', _anchor='skill-' ~ skill.skill_id) }}">{{ skill.skill_name }}</a></h3>
+      <p class="campus-meta">{{ skill.category }} · {{ skill.level }}</p><p>{{ skill.description }}</p>
+    </article>
+    {% else %}<p>No teaching skills listed.</p>{% endfor %}
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Skills they want to learn</h2></div>
+    <ul>{% for interest in interests %}<li>{{ interest.skill_name }}</li>{% else %}<li>No learning interests listed.</li>{% endfor %}</ul>
+  </section>
+</main>
+{% endblock %}

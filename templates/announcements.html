@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Announcements | CampusBridge{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="res-head"><h1>Announcements</h1><p>Exams, events, workshops and updates from your campus.</p></div>
+  {% if g.account.role != 'admin' and not g.account.department_verified %}
+  <p class="panel">You can read campus-wide announcements. Your <a href="{{ url_for('campus.profile', _anchor='department') }}">department needs approval</a> before you can read its restricted notices.</p>
+  {% endif %}
+  {% if g.account.role == 'admin' and not single %}
+  <section class="panel">
+    <div class="panel-head"><h2>{{ 'Edit announcement' if editing else 'Publish an announcement' }}</h2></div>
+    <form class="grid-form" method="post" action="{{ url_for('post_announcement', announcement_id=editing.announcement_id) if editing else url_for('post_announcement') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field full">Title<input name="title" maxlength="180" required value="{{ editing.title if editing else '' }}"></label>
+      <label class="field">Category<select name="category">
+        {% for option in categories %}<option {{ 'selected' if editing and editing.category == option }}>{{ option }}</option>{% endfor %}
+      </select></label>
+      <label class="field">Audience<select name="department"><option value="">Entire campus</option>
+        {% for code, name in departments.items() %}<option value="{{ code }}" {{ 'selected' if editing and editing.department == code }}>{{ name }}</option>{% endfor %}
+      </select></label>
+      <label class="field full">Message<textarea name="body" rows="4" maxlength="10000" required>{{ editing.body if editing else '' }}</textarea></label>
+      <label><input type="checkbox" name="urgent" value="1" {{ 'checked' if editing and editing.urgent }}> Mark as urgent</label>
+      <div><button class="btn" type="submit">{{ 'Save changes' if editing else 'Publish' }}</button>
+      {% if editing %}<a class="btn ghost" href="{{ url_for('announcements') }}">Cancel</a>{% endif %}</div>
+    </form>
+  </section>
+  {% endif %}
+  <section class="panel">
+    {% if single %}
+    <a class="btn ghost" href="{{ url_for('announcements') }}">All announcements</a>
+    {% else %}
+    <form class="filters" method="get">
+      <label class="field">Category<select name="category"><option value="">All categories</option>
+        {% for option in categories %}<option {{ 'selected' if category == option }}>{{ option }}</option>{% endfor %}
+      </select></label>
+      <button class="btn" type="submit">Filter</button>
+    </form>
+    {% endif %}
+    {% for item in items %}
+    <article class="campus-row" id="notice-{{ item.announcement_id }}">
+      <div class="tags"><span class="tag">{{ item.category }}</span>{% if item.urgent %}<strong>Urgent</strong>{% endif %}</div>
+      <h2>{{ item.title }}</h2>
+      <p class="campus-meta">{{ departments.get(item.department, item.department) if item.department else 'Entire campus' }} · {{ item.author }} · {{ item.created_at.strftime('%d %b %Y') }}</p>
+      <p class="campus-message">{{ item.body }}</p>
+      {% if g.account.role == 'admin' %}
+      <div class="campus-actions">
+        <a class="btn ghost" href="{{ url_for('announcements', edit=item.announcement_id) }}">Edit</a>
+        <form method="post" action="{{ url_for('delete_announcement', announcement_id=item.announcement_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn ghost" type="submit" data-confirm="Delete this announcement?">Delete</button>
+        </form>
+      </div>
+      {% endif %}
+    </article>
+    {% else %}<p class="empty-state">No announcements in this category.</p>{% endfor %}
+  </section>
+</main>
+{% endblock %}

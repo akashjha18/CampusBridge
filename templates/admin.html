@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Administration | CampusBridge{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="res-head"><h1>Administration</h1><p>Manage accounts, campus content and the academic catalog.</p></div>
+  <nav class="campus-actions panel" aria-label="Administration">
+    {% for key, config in sections.items() %}
+    <a class="btn {{ 'ghost' if section != key }}" href="{{ url_for('campus.admin', section=key) }}">{{ config[0] }}</a>
+    {% endfor %}
+    <a class="btn {{ 'ghost' if section != 'departments' }}" href="{{ url_for('campus.admin', section='departments') }}">Department requests</a>
+    <a class="btn {{ 'ghost' if section != 'catalog' }}" href="{{ url_for('campus.admin', section='catalog') }}">Academic catalog</a>
+    <a class="btn ghost" href="{{ url_for('campus.teachers') }}">Teacher schedules</a>
+    <a class="btn ghost" href="{{ url_for('announcements') }}">Announcements</a>
+  </nav>
+  {% if section == 'departments' %}
+  <section class="panel">
+    <div class="panel-head"><h2>Department requests</h2><p>Verify each applicant’s department before approving access to restricted notices.</p></div>
+    {% for applicant in requests %}
+    <article class="campus-row">
+      <h3>{{ applicant.full_name }}</h3>
+      <p class="campus-meta">{{ applicant.role|capitalize }} · {{ applicant.email }}</p>
+      <dl class="campus-details">
+        <div><dt>Verified department</dt><dd>{{ applicant.current_name if applicant.department_verified else 'Awaiting verification' }}</dd></div>
+        <div><dt>Requested department</dt><dd>{{ applicant.name }}{% if not applicant.active %} · Archived{% endif %}</dd></div>
+      </dl>
+      <form class="campus-actions" method="post" action="{{ url_for('campus.review_department', user_id=applicant.user_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="department" value="{{ applicant.code }}">
+        {% if applicant.active %}<button class="btn" name="action" value="approve">Approve department</button>{% endif %}
+        <button class="btn ghost" name="action" value="reject">Decline request</button>
+      </form>
+    </article>
+    {% else %}<p class="empty-state">No pending department requests.</p>{% endfor %}
+  </section>
+  {% elif section == 'catalog' %}
+  {% for table, records in catalog_rows.items() %}
+  <section class="panel">
+    <div class="panel-head"><h2>{{ table|capitalize }}</h2></div>
+    <form class="filters" method="post" action="{{ url_for('campus.edit_catalog', table=table) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if table == 'departments' %}
+      <label class="field">Department code<input name="value" maxlength="100" placeholder="e.g. mathematics" required></label>
+      <label class="field">Department name<input name="name" maxlength="120" required></label>
+      {% elif table == 'semesters' %}<label class="field">Semester number<input type="number" min="1" max="99" name="value" required></label>
+      {% else %}<label class="field">Subject name<input name="value" maxlength="120" required></label>{% endif %}
+      <button class="btn" name="action" value="save">Save</button>
+    </form>
+    <ul class="recent-list">
+      {% for record in records %}
+      {% set key = record[catalog_tables[table]] %}
+      <li><div class="rt"><strong>{{ record.name|default(key) }}</strong><span>{{ 'Active' if record.active else 'Archived' }}{% if table == 'departments' %} · {{ key }}{% endif %}</span></div>
+        <form method="post" action="{{ url_for('campus.edit_catalog', table=table) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="value" value="{{ key }}">
+          <button class="btn ghost" name="action" value="{{ 'archive' if record.active else 'activate' }}">{{ 'Archive' if record.active else 'Activate' }}</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% else %}
+  <section class="panel">
+    <div class="panel-head"><h2>{{ label }}</h2></div>
+    {% for row in rows %}
+    <article class="campus-row">
+      <h3>{{ row.title|capitalize if section == 'requests' else row.title }}</h3>
+      <dl class="campus-details">
+      {% for key, value in row.items() if key not in ('item_id', 'title', 'photo_name') %}
+        <div><dt>{{ key|replace('_', ' ')|capitalize }}</dt>
+          <dd>{% if key == 'active' %}{{ 'Active' if value else 'Inactive' }}{% elif key == 'approved' %}{{ 'Approved' if value else 'Pending review' }}{% else %}{{ value if value is not none else '—' }}{% endif %}</dd>
+        </div>
+      {% endfor %}
+      </dl>
+      <form class="campus-actions" method="post" action="{{ url_for('campus.moderate', section=section, item_id=row.item_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if section == 'accounts' %}
+        <button class="btn ghost" name="action" value="{{ 'deactivate' if row.active else 'activate' }}">{{ 'Deactivate' if row.active else 'Activate' }}</button>
+        {% else %}
+        {% if section == 'resources' %}
+        <a class="btn ghost" href="{{ url_for('download_resource', resource_id=row.item_id) }}">Review file</a>
+        <button class="btn" name="action" value="{{ 'unpublish' if row.approved else 'approve' }}">{{ 'Unpublish' if row.approved else 'Approve' }}</button>
+        {% elif section == 'papers' %}
+        <a class="btn ghost" href="{{ url_for('download_question_paper', paper_id=row.item_id) }}">Review file</a>
+        {% elif section == 'items' %}
+        {% if row.photo_name %}<a class="btn ghost" href="{{ url_for('item_photo', item_id=row.item_id) }}">View photo</a>{% endif %}
+        {% if row.status not in ('returned', 'claim_pending') %}<button class="btn" name="action" value="returned">Mark returned</button>{% endif %}
+        {% endif %}
+        <button class="btn ghost" name="action" value="remove" data-confirm="Remove this entry?">Remove</button>
+        {% endif %}
+      </form>
+    </article>
+    {% else %}<p class="empty-state">No entries to manage.</p>{% endfor %}
+    <div class="campus-actions">
+      {% if page > 1 %}<a class="btn ghost" href="{{ url_for('campus.admin', section=section, page=page-1) }}">Previous page</a>{% endif %}
+      {% if more %}<a class="btn ghost" href="{{ url_for('campus.admin', section=section, page=page+1) }}">Next page</a>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

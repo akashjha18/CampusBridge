@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Dashboard | CampusConnect{% endblock %}
+{% block title %}Dashboard | CampusBridge{% endblock %}
 
 {% block content %}
 <main class="page">
   <section class="hero">
     <h1>Welcome back, {{ session["name"] }}</h1>
-    <p>Notes, skills, lost items and teachers, all in one place on your campus.</p>
+    <p>{{ g.account.role|capitalize }}{% if g.account.department %} · {{ department_names.get(g.account.department, g.account.department) }}{% endif %}{% if g.account.semester %} · Semester {{ g.account.semester }}{% endif %}</p>
     <svg class="skyline" viewBox="0 0 1200 96" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
       <path d="M0 95H1200"/>
       <path d="M40 95V62h70v33M60 62V50h30v12M75 50V38"/>
@@ -21,6 +21,13 @@
     </svg>
   </section>
 
+  <div class="campus-actions dashboard-actions">
+    <a class="btn ghost" href="{{ url_for('campus.profile') }}">Your profile</a>
+    <a class="btn ghost" href="{{ url_for('campus.notifications') }}">Notifications{% if unread %} ({{ unread }}){% endif %}</a>
+    <a class="btn ghost" href="{{ url_for('resources', _anchor='question-papers') }}">Question papers</a>
+    <a class="btn ghost" href="{{ url_for('campus.search') }}">Campus search</a>
+  </div>
+
   <section class="stats" aria-label="Campus at a glance">
     <div class="stat"><b>{{ resource_count }}</b><span>Resources shared</span></div>
     <div class="stat"><b>{{ paper_count }}</b><span>Question papers</span></div>
@@ -35,12 +42,12 @@
       <span class="go">Open resources</span>
     </a>
 
-    <aside class="tile t-news" aria-label="Announcements">
+    <a class="tile t-news" href="{{ url_for('announcements') }}">
       <svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
       <h2>Announcements</h2>
-      <div class="news-item"><strong>CampusConnect is live</strong><p>Your campus platform is open for students and teachers.</p></div>
-      <div class="news-item"><strong>Share your notes</strong><p>Upload notes and past papers to help your batch.</p></div>
-    </aside>
+      <p>Notices about your department, exams and events.</p>
+      <span class="go">Read announcements</span>
+    </a>
 
     <a class="tile t-skill" href="{{ url_for('skillswap') }}">
       <svg viewBox="0 0 24 24"><path d="M7 8h12l-3-3M17 16H5l3 3"/></svg>
@@ -49,18 +56,30 @@
       <span class="go">Open SkillSwap</span>
     </a>
 
-      <a class="tile t-lost" href="{{ url_for('lostandfound') }}">
+    <a class="tile t-lost" href="{{ url_for('lostandfound') }}">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
       <h2>Lost &amp; Found</h2>
       <p>Report lost items and get matched with what others find.</p>
       <span class="go">Open Lost &amp; Found</span>
     </a>
 
-    <div class="tile t-teach soon" aria-disabled="true">
+    <a class="tile t-teach" href="{{ url_for('campus.teachers') }}">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       <div><h2>Teacher Availability</h2><p>See when teachers are free and where to find them.</p></div>
-      <span class="badge">Coming soon</span>
-    </div>
+      <span class="go">Find teachers</span>
+    </a>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Latest announcements</h2></div>
+    <ul class="recent-list">
+      {% for notice in announcements %}
+      <li><div class="rt">
+        <a href="{{ url_for('announcements', announcement_id=notice.announcement_id) }}">{{ notice.title }}</a>
+        <span>{{ notice.category }} · {{ notice.created_at.strftime('%d %b %Y') }}{% if notice.urgent %} · Urgent{% endif %}</span>
+      </div></li>
+      {% else %}<li>No campus announcements yet.</li>{% endfor %}
+    </ul>
   </section>
 
   <section class="panel" style="margin-top:22px;margin-bottom:0">

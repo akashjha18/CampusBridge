@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Login | CampusConnect{% endblock %}
+{% block title %}Login | CampusBridge{% endblock %}
 
 {% block content %}
 <main class="auth">
   <h1>Welcome back</h1>
-  <p class="lead">Log in to your CampusConnect account.</p>
+  <p class="lead">Log in to your CampusBridge account.</p>
 
-  <form method="POST" action="/login">
+  <form method="POST" action="{{ url_for('login', next=destination) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="field">
       <label for="email">Email</label>

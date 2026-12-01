@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}CampusConnect{% endblock %}
+{% block title %}CampusBridge{% endblock %}
 
 {% block content %}
 <main class="page">
@@ -43,26 +43,26 @@
         <h2>SkillSwap</h2>
         <p>Teach a skill you know and learn one you don't.</p>
       </div>
-      <div class="tile">
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+      <a class="tile" href="{{ url_for('lostandfound') if session.get('user_id') else url_for('login', next='lostandfound') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
         <h2>Lost &amp; Found</h2>
-        <p>Report lost items and find what others have picked up.</p>
-        <span class="badge">Coming soon</span>
-      </div>
-      <div class="tile">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <p>Report lost or found items and check for matching reports.</p>
+        <span class="go">Browse reports</span>
+      </a>
+      <a class="tile" href="{{ url_for('campus.teachers') if session.get('user_id') else url_for('login', next='campus.teachers') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <h2>Teacher Availability</h2>
-        <p>See when teachers are free and where to find them.</p>
-        <span class="badge">Coming soon</span>
-      </div>
-      <div class="tile">
-        <svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
+        <p>Find teacher office hours and room locations by department.</p>
+        <span class="go">Find teachers</span>
+      </a>
+      <a class="tile" href="{{ url_for('announcements') if session.get('user_id') else url_for('login', next='announcements') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
         <h2>Announcements</h2>
-        <p>Important campus news, without digging through group chats.</p>
-        <span class="badge">Coming soon</span>
-      </div>
+        <p>Read campus notices about exams, workshops, events, and placements.</p>
+        <span class="go">Read announcements</span>
+      </a>
     </div>
   </section>
 </main>
-<footer class="site-foot">&copy; 2026 CampusConnect</footer>
+<footer class="site-foot">&copy; 2026 CampusBridge</footer>
 {% endblock %}

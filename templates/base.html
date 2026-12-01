@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}CampusConnect{% endblock %}</title>
+  <title>{% block title %}CampusBridge{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brand/campusbridge.svg') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
@@ -19,19 +20,31 @@
   {% endif %}
 
   <header class="topbar">
-    <a class="brand" href="{{ url_for('dashboard') if session.get('user_id') else url_for('home') }}"><b>CC</b>CampusConnect</a>
+    <a class="brand" href="{{ url_for('dashboard') if session.get('user_id') else url_for('home') }}">
+      <img class="brand-mark" src="{{ url_for('static', filename='brand/campusbridge.svg') }}" width="36" height="36" alt="">
+      CampusBridge
+    </a>
     {% if session.get('user_id') %}
     <nav>
       <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">Dashboard</a>
       <a href="{{ url_for('resources') }}" class="{{ 'active' if request.endpoint == 'resources' else '' }}">Study resources</a>
       <a href="{{ url_for('skillswap') }}" class="{{ 'active' if request.endpoint == 'skillswap' else '' }}">SkillSwap</a>
       <a href="{{ url_for('lostandfound') }}" class="{{ 'active' if request.endpoint == 'lostandfound' else '' }}">Lost &amp; Found</a>
+      <a href="{{ url_for('announcements') }}" class="{{ 'active' if request.endpoint == 'announcements' else '' }}">Announcements</a>
+      <a href="{{ url_for('campus.teachers') }}" class="{{ 'active' if request.endpoint == 'campus.teachers' else '' }}">Teachers</a>
+      <a href="{{ url_for('campus.search') }}" class="{{ 'active' if request.endpoint == 'campus.search' else '' }}">Search</a>
+      {% if session.get('role') == 'admin' %}
+      <a href="{{ url_for('campus.admin') }}" class="{{ 'active' if request.endpoint == 'campus.admin' else '' }}">Admin</a>
+      {% endif %}
     </nav>
     {% endif %}
     <button class="btn ghost" id="themeBtn" type="button" aria-label="Switch light or dark mode">Dark mode</button>
     {% if session.get('user_id') %}
-      <span class="avatar" title="{{ session.get('name', '') }}">{{ (session.get('name') or '?')[:1]|upper }}</span>
-      <a class="btn ghost" href="{{ url_for('logout') }}">Log out</a>
+      <a class="avatar" href="{{ url_for('campus.profile') }}" title="Your profile" aria-label="Your profile">{{ (session.get('name') or '?')[:1]|upper }}</a>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn ghost" type="submit">Log out</button>
+      </form>
     {% else %}
       <a class="btn ghost" href="{{ url_for('login') }}">Login</a>
       <a class="btn" href="{{ url_for('register') }}">Get started</a>
@@ -55,6 +68,10 @@
       var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
       try { localStorage.setItem("cc-theme", next); } catch (e) {}
+    });
+    document.addEventListener("click", function (event) {
+      const button = event.target.closest("[data-confirm]");
+      if (button && !window.confirm(button.dataset.confirm)) event.preventDefault();
     });
   </script>
   {% block scripts %}{% endblock %}

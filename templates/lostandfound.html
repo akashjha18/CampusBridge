@@ -1,5 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Lost & Found | CampusConnect{% endblock %}
+{% block title %}Lost & Found | CampusBridge{% endblock %}
+
+{% macro claim_form(item) %}
+<details class="claim-details">
+  <summary>Request claim</summary>
+  <form class="claim-fields" method="post" action="{{ url_for('claim_item', item_id=item.item_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if item.verify_question %}
+    <label class="field">{{ item.verify_question }}<input name="answer" maxlength="255" required></label>
+    {% endif %}
+    <label class="field">Identifying details for the finder{% if item.verify_question %} (optional){% endif %}
+      <textarea name="details" rows="2" maxlength="1000" {{ 'required' if not item.verify_question }}></textarea>
+    </label>
+    <button type="submit" class="btn">Send claim request</button>
+  </form>
+</details>
+{% endmacro %}
 
 {% block content %}
 <main class="page">
@@ -7,6 +23,10 @@
   <div class="res-head">
     <h1>Lost &amp; Found</h1>
     <p>Report what you lost or found, and help others get their things back.</p>
+    <div class="campus-actions dashboard-actions">
+      <a class="btn" href="{{ url_for('lost_found_claims') }}">View claim history</a>
+      <a class="btn ghost" href="#report-item">Report an item</a>
+    </div>
   </div>
 
   <!-- Search -->
@@ -52,24 +72,19 @@
       <h3 class="sub-h">Your {{ mine.item_type }} report: {{ mine.title }}</h3>
       <div class="request-list" style="margin-bottom:22px">
         {% for score, other in matches[mine.item_id] %}
-        <div class="request-card">
+        <div class="request-card claim-match">
           <div>
             <h3>{{ other.title }}</h3>
             <p>{{ other.category }} | {{ other.location }} | {{ other.event_date.strftime('%d %b %Y') }}</p>
             <p>{{ other.description }}</p>
-            {% if other.item_type == 'found' and other.verify_question %}
-            <p><strong>Check question:</strong> {{ other.verify_question }}</p>
-            {% endif %}
           </div>
           <span class="pill {{ other.item_type }}">{{ score }}% match</span>
           {% if other.item_type == 'found' %}
-          <form class="claim-form" method="POST" action="{{ url_for('claim_item', item_id=other.item_id) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            {% if other.verify_question %}
-            <input type="text" name="answer" placeholder="Your answer" required>
+            {% if other.status == 'claim_pending' %}
+            <span class="tag">Claim under review</span>
+            {% else %}
+            {{ claim_form(other) }}
             {% endif %}
-            <button type="submit" class="btn">This is mine</button>
-          </form>
           {% endif %}
         </div>
         {% endfor %}
@@ -83,13 +98,13 @@
 
   <section class="panel">
     <div class="panel-head">
-      <h2>Open reports</h2>
-      <p>Items that have not been returned yet.</p>
+      <h2>Active reports</h2>
+      <p>Browse lost and found items, including reports with a claim under review.</p>
     </div>
 
     <div class="skill-grid">
       {% for item in items %}
-      <div class="skill-card">
+      <div class="skill-card" id="item-{{ item.item_id }}">
         <div class="skill-top">
           <span class="pill {{ item.item_type }}">{{ item.item_type|upper }}</span>
           <div>
@@ -103,17 +118,27 @@
           <span class="tag">{{ item.event_date.strftime('%d %b %Y') }}</span>
         </div>
         <p class="desc">{{ item.description }}</p>
+        {% if item.photo_name %}<img class="report-photo" src="{{ url_for('item_photo', item_id=item.item_id) }}" alt="{{ item.title }}" loading="lazy">{% endif %}
 
-        {% if item.reported_by == session.get('user_id') %}
+        {% if item.status == 'claim_pending' %}
+        <div class="campus-actions">
+          <span class="tag">Claim under review</span>
+          {% if item.reported_by == session.get('user_id') %}
+          <a class="btn ghost" href="{{ url_for('lost_found_claims') }}">Review claim</a>
+          {% endif %}
+        </div>
+        {% elif item.reported_by == session.get('user_id') %}
         <form method="POST" action="{{ url_for('resolve_item', item_id=item.item_id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn ghost">Mark as returned</button>
         </form>
+        {% elif item.item_type == 'found' %}
+        {{ claim_form(item) }}
         {% endif %}
       </div>
       {% else %}
       <div class="empty-state">
-        <h3>No open reports</h3>
+        <h3>No active reports</h3>
         <p>Nothing matches right now. Add a report below.</p>
       </div>
       {% endfor %}
@@ -121,14 +146,42 @@
   </section>
 
   <!-- Report an item -->
+  {% if my_items %}
   <section class="panel">
+    <div class="panel-head"><h2>Your reports</h2></div>
+    <ul class="recent-list">
+      {% for item in my_items %}
+      <li><div class="rt"><strong>{{ item.title }}</strong><span>{{ item.item_type|capitalize }} · {{ 'Claim pending' if item.status == 'claim_pending' else item.status|capitalize }}</span></div>
+        {% if item.status == 'claim_pending' or item.has_approved_claim %}
+        <a class="btn ghost" href="{{ url_for('lost_found_claims') }}">Review claim</a>
+        {% elif item.status in ('open', 'claimed') %}
+        <div class="campus-actions">
+        {% if item.status == 'claimed' and item.item_type == 'found' %}
+        <form method="post" action="{{ url_for('reopen_legacy_report', item_id=item.item_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn ghost">Reopen report</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('resolve_item', item_id=item.item_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn ghost">Mark as returned</button>
+        </form>
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <section class="panel" id="report-item">
     <div class="panel-head">
       <h2>Report an item</h2>
       <p>Tell us what you lost or what you found.</p>
     </div>
 
-    <form class="grid-form" method="POST" action="{{ url_for('report_item') }}" style="margin-bottom:0">
+    <form class="grid-form" method="POST" action="{{ url_for('report_item') }}" enctype="multipart/form-data" style="margin-bottom:0">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field full">Photo (optional)<input type="file" name="photo" accept="image/jpeg,image/png"></label>
 
       <fieldset class="field full">
         <legend>I want to report</legend>
@@ -178,6 +231,6 @@
   </section>
 
 </main>
-<footer class="site-foot">&copy; 2026 CampusConnect</footer>
+<footer class="site-foot">&copy; 2026 CampusBridge</footer>
 {% endblock %}
 

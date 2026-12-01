@@ -1,6 +1,12 @@
-
 {% extends "base.html" %}
-{% block title %}SkillSwap | CampusConnect{% endblock %}
+{% block title %}SkillSwap | CampusBridge{% endblock %}
+
+{% macro skill_request_form(skill_id, label) %}
+<form method="post" action="{{ url_for('request_skill', skill_id=skill_id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn ghost">{{ label }}</button>
+</form>
+{% endmacro %}
 
 {% block content %}
 <main class="page">
@@ -10,190 +16,323 @@
     <p>Learn from students. Share what you know.</p>
   </div>
 
-  <!-- Find a skill -->
   <section class="panel">
     <div class="panel-head">
       <h2>Find a skill</h2>
       <p>Search for something you want to learn.</p>
     </div>
-
-    <div class="filters four" style="margin-bottom:0">
+    <form class="filters four" method="GET" action="{{ url_for('skillswap') }}" style="margin-bottom:0">
       <div class="field search-group">
-        <label for="skill-search">Search</label>
-        <input type="text" id="skill-search" placeholder="e.g. Python, C++, Web Development"
-               onkeydown="if(event.key === 'Enter') filterSkills()">
+        <label for="q">Search</label>
+        <input type="text" id="q" name="q" value="{{ q }}" placeholder="e.g. Python, Photoshop">
       </div>
       <div class="field">
-        <label for="category-filter">Category</label>
-        <select id="category-filter">
+        <label for="category">Category</label>
+        <select id="category" name="category">
           <option value="">All categories</option>
-          <option value="Programming">Programming</option>
-          <option value="Design">Design</option>
-          <option value="Communication">Communication</option>
-          <option value="Academic">Academic</option>
-          <option value="Other">Other</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {{ 'selected' if category == c else '' }}>{{ c }}</option>
+          {% endfor %}
         </select>
       </div>
       <div class="field">
-        <label for="level-filter">Level</label>
-        <select id="level-filter">
+        <label for="level">Level</label>
+        <select id="level" name="level">
           <option value="">All levels</option>
-          <option value="Beginner">Beginner</option>
-          <option value="Intermediate">Intermediate</option>
-          <option value="Advanced">Advanced</option>
+          {% for l in levels %}
+          <option value="{{ l }}" {{ 'selected' if level == l else '' }}>{{ l }}</option>
+          {% endfor %}
         </select>
       </div>
-      <button type="button" class="btn" onclick="filterSkills()">Search</button>
-    </div>
+      <button type="submit" class="btn">Search</button>
+    </form>
   </section>
 
-  <!-- Skills available -->
+  {% if incoming %}
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Requests for your skills</h2>
+      <p>Choose how you will teach each student.</p>
+    </div>
+    <div class="request-list">
+      {% for r in incoming %}
+      <div class="request-card stack">
+        <div>
+          <h3>{{ r.requester }}</h3>
+          <p>wants to learn {{ r.skill_name }}</p>
+        </div>
+        <form class="respond-form" method="POST" enctype="multipart/form-data" action="{{ url_for('respond_request', request_id=r.request_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="attempt" value="{{ r.attempt }}">
+          <div class="roles">
+            <label><input type="radio" name="delivery" value="live" checked> Live session on Google Meet</label>
+            <label><input type="radio" name="delivery" value="notes"> Notes and resources only</label>
+          </div>
+          <div class="row live-fields">
+            <div class="field">
+              <label>Date and time</label>
+              <input type="datetime-local" name="session_time">
+            </div>
+            <div class="field">
+              <label>Google Meet link</label>
+              <input type="url" name="meet_link" placeholder="https://meet.google.com/abc-defg-hij">
+            </div>
+          </div>
+          <div class="row notes-fields" style="display:none">
+            <div class="field">
+              <label>Link to notes (optional)</label>
+              <input type="url" name="resource_link" placeholder="https://...">
+            </div>
+            <div class="field">
+              <label>Or upload a PDF or DOC (optional)</label>
+              <input type="file" name="file" accept=".pdf,.doc,.docx">
+            </div>
+          </div>
+          <div class="field">
+            <label>Message for the learner (optional)</label>
+            <input type="text" name="teacher_note" maxlength="500" placeholder="e.g. Please install Python before the session">
+          </div>
+          <div class="claim-form">
+            <button type="submit" name="action" value="accept" class="btn">Accept</button>
+            <button type="submit" name="action" value="decline" class="btn ghost" formnovalidate>Decline</button>
+          </div>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <section class="panel">
     <div class="panel-head">
       <h2>Skills available</h2>
       <p>Offered by students on your campus.</p>
     </div>
 
-    <div class="skill-grid" id="skill-grid">
-
-      <div class="skill-card" data-category="Programming" data-level="Intermediate">
+    <div class="skill-grid">
+      {% for s in skills %}
+      <div class="skill-card" id="skill-{{ s.skill_id }}">
         <div class="skill-top">
-          <svg class="doc-icon" viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>
-          <div><h3>Python Programming</h3><span class="by">Rahul</span></div>
+          <svg class="doc-icon" viewBox="0 0 24 24"><path d="M7 8h12l-3-3M17 16H5l3 3"/></svg>
+          <div>
+            <h3>{{ s.skill_name }}</h3>
+            <a class="by" href="{{ url_for('campus.student', user_id=s.owner_id) }}">{{ s.owner }}</a>
+          </div>
         </div>
-        <div class="tags"><span class="tag">Programming</span><span class="tag">Intermediate</span></div>
-        <p class="desc">I can help with Python basics, functions and projects.</p>
-        <button type="button" class="btn ghost">Request to learn</button>
-      </div>
-
-      <div class="skill-card" data-category="Programming" data-level="Advanced">
-        <div class="skill-top">
-          <svg class="doc-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-          <div><h3>Web Development</h3><span class="by">Priya</span></div>
+        <div class="tags">
+          <span class="tag">{{ s.category }}</span>
+          <span class="tag">{{ s.level }}</span>
+          {% if s.rating_count %}
+          <span class="tag">{{ s.avg_rating }}/5 ({{ s.rating_count }})</span>
+          {% else %}
+          <span class="tag">No ratings yet</span>
+          {% endif %}
         </div>
-        <div class="tags"><span class="tag">Programming</span><span class="tag">Advanced</span></div>
-        <p class="desc">HTML, CSS and JavaScript fundamentals and frontend projects.</p>
-        <button type="button" class="btn ghost">Request to learn</button>
-      </div>
+        <p class="desc">{{ s.description }}</p>
 
-      <div class="skill-card" data-category="Design" data-level="Intermediate">
-        <div class="skill-top">
-          <svg class="doc-icon" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>
-          <div><h3>Graphic Design</h3><span class="by">Ananya</span></div>
-        </div>
-        <div class="tags"><span class="tag">Design</span><span class="tag">Intermediate</span></div>
-        <p class="desc">Canva, basic UI design and presentation design.</p>
-        <button type="button" class="btn ghost">Request to learn</button>
+        {% if s.owner_id == session.get('user_id') %}
+          <span class="tag">Your skill</span>
+        {% elif s.skill_id in requested %}
+          {% set exchange = requested[s.skill_id] %}
+          {% set st = exchange.status %}
+          {% if st == 'pending' %}
+            <button type="button" class="btn ghost" disabled>Requested</button>
+          {% else %}
+            <span class="pill {{ st }}">{{ st|capitalize }}</span>
+          {% endif %}
+          {% if st == 'declined' and session.get('role') == 'student' %}
+            {% if exchange.retry_ready %}
+            {{ skill_request_form(s.skill_id, 'Request again') }}
+            {% else %}
+            <p class="by">You can request again {{ retry_hours }} hours after the decline.</p>
+            {% endif %}
+          {% endif %}
+        {% elif session.get('role') == 'student' %}
+        {{ skill_request_form(s.skill_id, 'Request to learn') }}
+        {% endif %}
       </div>
-
-      <div class="skill-card" data-category="Communication" data-level="Advanced">
-        <div class="skill-top">
-          <svg class="doc-icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
-          <div><h3>Public Speaking</h3><span class="by">Sneha</span></div>
-        </div>
-        <div class="tags"><span class="tag">Communication</span><span class="tag">Advanced</span></div>
-        <p class="desc">Improve confidence, presentations and communication skills.</p>
-        <button type="button" class="btn ghost">Request to learn</button>
+      {% else %}
+      <div class="empty-state">
+        <h3>No skills found</h3>
+        <p>Be the first to offer one below.</p>
       </div>
-
+      {% endfor %}
     </div>
   </section>
 
-  <!-- Offer a skill -->
+  {% if session.get('role') == 'student' %}
+  <section class="panel">
+    <div class="panel-head"><h2>Skills you want to learn</h2></div>
+    <form class="filters" method="post" action="{{ url_for('edit_interest') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field search-group">Skill name<input name="skill_name" maxlength="100" required placeholder="e.g. Python"></label>
+      <button class="btn" type="submit">Add interest</button>
+    </form>
+    <ul class="recent-list">
+      {% for interest in interests %}
+      <li><div class="rt"><strong>{{ interest.skill_name }}</strong></div>
+        <form method="post" action="{{ url_for('edit_interest') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="skill_name" value="{{ interest.skill_name }}">
+          <button class="btn ghost" name="action" value="remove">Remove</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Recommended skill exchanges</h2></div>
+    <ul class="recent-list">
+      {% for match in recommendations %}
+      <li><div class="rt">
+        <strong><a href="{{ url_for('campus.student', user_id=match.owner_id) }}">{{ match.owner }}</a></strong>
+        <span>Teaches {{ match.skill_name }}{% if match.teach_back %} · Wants to learn {{ match.teach_back }}{% endif %}</span>
+      </div>
+      <a class="btn ghost" href="{{ url_for('skillswap', _anchor='skill-' ~ match.skill_id) }}">View skill</a></li>
+      {% else %}<li>Add a learning interest to see who teaches it.</li>{% endfor %}
+    </ul>
+  </section>
   <section class="panel">
     <div class="panel-head">
       <h2>Offer a skill</h2>
       <p>Share something you know and help another student learn.</p>
     </div>
 
-    <form class="grid-form" style="margin-bottom:0">
+    <form class="grid-form" method="POST" action="{{ url_for('add_skill') }}" style="margin-bottom:0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
-        <label for="skill-name">Skill name</label>
-        <input type="text" id="skill-name" placeholder="e.g. C++, Photoshop" required>
+        <label for="skill_name">Skill name</label>
+        <input type="text" id="skill_name" name="skill_name" maxlength="100" placeholder="e.g. C++, Photoshop" required>
       </div>
       <div class="field">
-        <label for="skill-category">Category</label>
-        <select id="skill-category" required>
+        <label for="skill_category">Category</label>
+        <select id="skill_category" name="category" required>
           <option value="">Select category</option>
-          <option value="Programming">Programming</option>
-          <option value="Design">Design</option>
-          <option value="Communication">Communication</option>
-          <option value="Academic">Academic</option>
-          <option value="Other">Other</option>
+          {% for c in categories %}
+          <option value="{{ c }}">{{ c }}</option>
+          {% endfor %}
         </select>
       </div>
       <div class="field">
-        <label for="skill-level">Level</label>
-        <select id="skill-level" required>
+        <label for="skill_level">Level</label>
+        <select id="skill_level" name="level" required>
           <option value="">Select level</option>
-          <option value="Beginner">Beginner</option>
-          <option value="Intermediate">Intermediate</option>
-          <option value="Advanced">Advanced</option>
+          {% for l in levels %}
+          <option value="{{ l }}">{{ l }}</option>
+          {% endfor %}
         </select>
       </div>
       <div class="field full">
-        <label for="skill-description">What can you teach?</label>
-        <textarea id="skill-description" rows="4" placeholder="Describe what you can help other students with"></textarea>
+        <label for="skill_description">What can you teach?</label>
+        <textarea id="skill_description" name="description" rows="4" placeholder="Describe what you can help other students with" required></textarea>
       </div>
       <button type="submit" class="btn">Add my skill</button>
     </form>
   </section>
+  {% endif %}
 
-  <!-- My requests -->
   <section class="panel">
     <div class="panel-head">
       <h2>My requests</h2>
-      <p>Track the skills you have asked to learn.</p>
+      <p>Track your sessions and resources, then rate them when you are done.</p>
     </div>
 
     <div class="request-list">
-      <div class="request-card">
-        <div><h3>Python Programming</h3><p>Requested from Rahul</p></div>
-        <span class="pill pending">Pending</span>
+      {% for r in my_requests %}
+      <div class="request-card stack">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="flex:1">
+            <h3>{{ r.skill_name }}</h3>
+            <p>Requested from {{ r.owner }}</p>
+          </div>
+          <span class="pill {{ r.status }}">{{ r.status|capitalize }}</span>
+        </div>
+
+        {% if r.status == 'declined' and session.get('role') == 'student' and r.owner_available %}
+          {% if r.retry_ready %}
+          {{ skill_request_form(r.skill_id, 'Request again') }}
+          {% else %}
+          <p class="by">You can request again {{ retry_hours }} hours after the decline.</p>
+          {% endif %}
+        {% endif %}
+
+        {% if r.status in ('accepted', 'completed') %}
+        <div class="session-info">
+          {% if r.delivery == 'live' %}
+            {% if r.session_time %}<span>Live session: {{ r.session_time.strftime('%a %d %b, %I:%M %p') }}</span>{% endif %}
+            {% if r.meet_link %}<a href="{{ r.meet_link }}" target="_blank" rel="noopener noreferrer">Join Google Meet</a>{% endif %}
+          {% elif r.delivery == 'notes' %}
+            {% if r.resource_link %}<a href="{{ r.resource_link }}" target="_blank" rel="noopener noreferrer">Open notes link</a>{% endif %}
+            {% if r.file_name %}<a href="{{ url_for('skill_resource', request_id=r.request_id) }}">Download {{ r.file_name }}</a>{% endif %}
+          {% endif %}
+          {% if r.teacher_note %}<span>Message: {{ r.teacher_note }}</span>{% endif %}
+          <span>Contact: {{ r.owner_email }}</span>
+        </div>
+        {% endif %}
+
+        {% if r.status == 'accepted' %}
+        <form class="claim-form" method="POST" action="{{ url_for('rate_request', request_id=r.request_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="rating" required class="rate-select">
+            <option value="">Rate 1 to 5</option>
+            <option value="5">5 - Excellent</option>
+            <option value="4">4 - Good</option>
+            <option value="3">3 - Okay</option>
+            <option value="2">2 - Poor</option>
+            <option value="1">1 - Bad</option>
+          </select>
+          <input type="text" name="feedback" maxlength="500" placeholder="Feedback or suggestion for the teacher">
+          <button type="submit" class="btn">Mark completed</button>
+        </form>
+        {% elif r.status == 'completed' %}
+        <p class="by">You rated this {{ r.rating }}/5{% if r.feedback %}: {{ r.feedback }}{% endif %}</p>
+        {% endif %}
       </div>
-      <div class="request-card">
-        <div><h3>Graphic Design</h3><p>Requested from Ananya</p></div>
-        <span class="pill accepted">Accepted</span>
+      {% else %}
+      <div class="empty-state">
+        <h3>No requests yet</h3>
+        <p>Request a skill above and it will show up here.</p>
       </div>
+      {% endfor %}
     </div>
   </section>
 
+  {% if feedback_received %}
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Feedback on your skills</h2>
+      <p>Ratings and suggestions from students you taught.</p>
+    </div>
+    <div class="request-list">
+      {% for f in feedback_received %}
+      <div class="request-card">
+        <div>
+          <h3>{{ f.skill_name }}</h3>
+          <p>{{ f.learner }}: {{ f.feedback or 'No written feedback.' }}</p>
+        </div>
+        <span class="pill completed">{{ f.rating }}/5</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
 </main>
-<footer class="site-foot">&copy; 2026 CampusConnect</footer>
+<footer class="site-foot">&copy; 2026 CampusBridge</footer>
 {% endblock %}
 
 {% block scripts %}
 <script>
-function filterSkills() {
-    const q = document.getElementById("skill-search").value.toLowerCase().trim();
-    const category = document.getElementById("category-filter").value;
-    const level = document.getElementById("level-filter").value;
-
-    const cards = document.querySelectorAll(".skill-card");
-    let visible = 0;
-
-    cards.forEach(card => {
-        const ok =
-            (!q || card.innerText.toLowerCase().includes(q)) &&
-            (!category || card.dataset.category === category) &&
-            (!level || card.dataset.level === level);
-
-        card.style.display = ok ? "flex" : "none";
-        if (ok) visible++;
+  document.querySelectorAll(".respond-form").forEach(function (form) {
+    var live = form.querySelector(".live-fields");
+    var notes = form.querySelector(".notes-fields");
+    form.querySelectorAll('input[name="delivery"]').forEach(function (radio) {
+      radio.addEventListener("change", function () {
+        var isLive = form.querySelector('input[name="delivery"]:checked').value === "live";
+        live.style.display = isLive ? "grid" : "none";
+        notes.style.display = isLive ? "none" : "grid";
+      });
     });
-
-    const grid = document.getElementById("skill-grid");
-    let msg = document.getElementById("skill-no-results");
-
-    if (visible === 0 && !msg) {
-        msg = document.createElement("div");
-        msg.id = "skill-no-results";
-        msg.className = "empty-state";
-        msg.innerHTML = '<div class="empty-icon">&#128269;</div><h3>No skills found</h3><p>Try changing your search or filters.</p>';
-        grid.appendChild(msg);
-    } else if (visible > 0 && msg) {
-        msg.remove();
-    }
-}
+  });
 </script>
 {% endblock %}

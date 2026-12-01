@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Register | CampusConnect{% endblock %}
+{% block title %}Register | CampusBridge{% endblock %}
 
 {% block content %}
 <main class="auth">
   <h1>Create your account</h1>
-  <p class="lead">Join your campus on CampusConnect.</p>
+  <p class="lead">Join your campus on CampusBridge.</p>
 
   <form method="POST" action="/register">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
     <div class="field">
       <label for="name">Full name</label>
       <input type="text" id="name" name="name" placeholder="Your full name" required>
@@ -26,21 +27,16 @@
         <label for="department">Department</label>
         <select id="department" name="department" required>
           <option value="">Select department</option>
-          <option value="computer-science">Computer Science</option>
-          <option value="information-technology">Information Technology</option>
-          <option value="management">Management</option>
+          {% for code, name in departments.items() %}
+          <option value="{{ code }}">{{ name }}</option>
+          {% endfor %}
         </select>
       </div>
-      <div class="field">
+      <div class="field" id="semesterBox">
         <label for="semester">Semester</label>
         <select id="semester" name="semester" required>
           <option value="">Select semester</option>
-          <option value="1">Semester 1</option>
-          <option value="2">Semester 2</option>
-          <option value="3">Semester 3</option>
-          <option value="4">Semester 4</option>
-          <option value="5">Semester 5</option>
-          <option value="6">Semester 6</option>
+          {% for number in semesters %}<option value="{{ number }}">Semester {{ number }}</option>{% endfor %}
         </select>
       </div>
     </div>
@@ -50,12 +46,39 @@
       <div class="roles">
         <label><input type="radio" name="role" value="student" checked> Student</label>
         <label><input type="radio" name="role" value="teacher"> Teacher</label>
+        {% if allow_admin %}<label><input type="radio" name="role" value="admin"> Administrator</label>{% endif %}
       </div>
     </fieldset>
+
+    <div class="field" id="teacherCodeBox" style="display:none">
+      <label for="access_code">College access code</label>
+      <input type="password" id="access_code" name="access_code" autocomplete="off">
+    </div>
 
     <button type="submit" class="btn full">Create account</button>
   </form>
 
   <p class="alt">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
 </main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var codeBox = document.getElementById("teacherCodeBox");
+  var semBox = document.getElementById("semesterBox");
+  var semSelect = document.getElementById("semester");
+
+  function updateRole() {
+    var student = document.querySelector('input[name="role"]:checked').value === "student";
+    codeBox.style.display = student ? "none" : "flex";
+    codeBox.querySelector("input").required = !student;
+    semBox.style.display = student ? "flex" : "none";
+    semSelect.required = student;
+  }
+
+  document.querySelectorAll('input[name="role"]').forEach(function (r) {
+    r.addEventListener("change", updateRole);
+  });
+  updateRole();
+</script>
 {% endblock %}

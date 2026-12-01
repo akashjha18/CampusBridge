@@ -2,3 +2,7 @@
 uploads/
 venv/
 __pycache__/
+.campusconnect/
+.team-venv/
+CampusConnect-team-*.zip
+CampusBridge-team-*.zip

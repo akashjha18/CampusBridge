@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Study Resources | CampusConnect{% endblock %}
+{% block title %}Study Resources | CampusBridge{% endblock %}
 
 {% block content %}
 <main class="page">
@@ -9,49 +9,36 @@
     <p>Notes, study material and previous question papers shared by students.</p>
   </div>
 
-  <!-- Search and filters -->
   <section class="panel">
     <div class="panel-head">
       <h2>Find resources</h2>
-      <p>Search by title, or filter by subject, semester and type.</p>
+      <p>Search by keyword, or filter by department, subject, semester and type.</p>
     </div>
 
-    <div class="filters" style="margin-bottom:0">
+    <div class="filters resource-filters">
       <div class="field search-group">
         <label for="search">Search</label>
-        <input type="text" id="search" placeholder="Search by title"
+        <input type="text" id="search" placeholder="Search by title or subject"
                onkeydown="if(event.key === 'Enter') filterResources()">
       </div>
-
+      <label class="field">Department<select id="department-filter">
+        <option value="">All departments</option>
+        {% for code, name in filters.departments.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+      </select></label>
       <div class="field">
         <label for="subject-filter">Subject</label>
         <select id="subject-filter">
           <option value="">All subjects</option>
-          <option value="Data Structures">Data Structures</option>
-          <option value="Database Management Systems">Database Management Systems</option>
-          <option value="Computer Networks">Computer Networks</option>
-          <option value="Operating Systems">Operating Systems</option>
-          <option value="Java">Java</option>
+          {% for subject in filters.subjects %}<option>{{ subject }}</option>{% endfor %}
         </select>
       </div>
-
       <div class="field">
         <label for="semester-filter">Semester</label>
         <select id="semester-filter">
           <option value="">All semesters</option>
-          <option value="1">Semester 1</option>
-          <option value="2">Semester 2</option>
-          <option value="3">Semester 3</option>
-          <option value="4">Semester 4</option>
-          <option value="5">Semester 5</option>
-          <option value="6">Semester 6</option>
-          <option value="7">Semester 7</option>
-          <option value="8">Semester 8</option>
-          <option value="9">Semester 9</option>
-          <option value="10">Semester 10</option>
+          {% for number in filters.semesters %}<option value="{{ number }}">Semester {{ number }}</option>{% endfor %}
         </select>
       </div>
-
       <div class="field">
         <label for="type-filter">Type</label>
         <select id="type-filter">
@@ -63,12 +50,10 @@
           <option value="E-Book">E-Book</option>
         </select>
       </div>
-
       <button type="button" class="btn" onclick="filterResources()">Search</button>
     </div>
   </section>
 
-  <!-- Notes and study material -->
   <section class="panel">
     <div class="panel-head">
       <h2>Notes and study material</h2>
@@ -77,11 +62,12 @@
 
     <div class="resource-grid">
       {% for resource in resources %}
-      <div class="resource-card">
+      <div class="resource-card" id="resource-{{ resource.resource_id }}" data-subject="{{ resource.subject }}" data-semester="{{ resource.semester }}" data-type="{{ resource.resource_type }}" data-department="{{ resource.department or '' }}">
         <svg class="doc-icon" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>
         <div class="card-content">
           <h3>{{ resource.title }}</h3>
           <p><strong>Subject:</strong> {{ resource.subject }}</p>
+          {% if resource.department %}<p><strong>Department:</strong> {{ department_names.get(resource.department, resource.department) }}</p>{% endif %}
           <p><strong>Semester:</strong> {{ resource.semester }}</p>
           <p><strong>Type:</strong> {{ resource.resource_type }}</p>
           <p><strong>Uploaded by:</strong> {{ resource.uploaded_by }}</p>
@@ -99,37 +85,38 @@
     </div>
   </section>
 
-  <!-- Upload resource -->
   <section class="panel">
     <div class="panel-head">
       <h2>Upload a resource</h2>
-      <p>Share useful material with other students. PDF, DOC or DOCX, up to 10 MB.</p>
+      <p>PDF, Word, PowerPoint, Excel, text or image files, up to 10 MB.</p>
     </div>
 
+    {% if pending %}
+    <p class="campus-meta">Awaiting approval</p>
+    <ul>{% for resource in pending %}<li>{{ resource.title }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if not subjects %}<p class="flash error">An administrator needs to activate a subject before uploads can be submitted.</p>{% endif %}
     <form class="grid-form" method="POST" action="{{ url_for('upload_resource') }}" enctype="multipart/form-data" style="margin-bottom:0">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
         <label for="resource-title">Title</label>
-        <input type="text" id="resource-title" name="title" placeholder="e.g. Unit 3 notes" required>
+        <input type="text" id="resource-title" name="title" maxlength="180" placeholder="e.g. Unit 3 notes" required>
       </div>
       <div class="field">
         <label for="resource-subject">Subject</label>
-        <input type="text" id="resource-subject" name="subject" placeholder="e.g. Data Structures" required>
+        <select id="resource-subject" name="subject" required>
+          <option value="">Select a catalog subject</option>
+          {% for subject in subjects %}<option>{{ subject }}</option>{% endfor %}
+        </select>
       </div>
+      <label class="field">Department<select id="resource-department" name="department" required><option value="">Select department</option>
+          {% for code, name in departments.items() %}<option value="{{ code }}" {{ 'selected' if code == g.account.department }}>{{ name }}</option>{% endfor %}
+        </select></label>
       <div class="field">
         <label for="resource-semester">Semester</label>
         <select id="resource-semester" name="semester" required>
           <option value="">Select semester</option>
-          <option value="1">Semester 1</option>
-          <option value="2">Semester 2</option>
-          <option value="3">Semester 3</option>
-          <option value="4">Semester 4</option>
-          <option value="5">Semester 5</option>
-          <option value="6">Semester 6</option>
-          <option value="7">Semester 7</option>
-          <option value="8">Semester 8</option>
-          <option value="9">Semester 9</option>
-          <option value="10">Semester 10</option>
+          {% for number in semesters %}<option value="{{ number }}">Semester {{ number }}</option>{% endfor %}
         </select>
       </div>
       <div class="field">
@@ -145,13 +132,13 @@
       </div>
       <div class="field full">
         <label for="resource-file">File</label>
-        <input type="file" id="resource-file" name="file" accept=".pdf,.doc,.docx" required>
+        <input type="file" id="resource-file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.png,.jpg,.jpeg" required>
       </div>
-      <button type="submit" class="btn">Upload resource</button>
+      <label class="rules-check full"><input type="checkbox" name="agree" value="1" required> I confirm I have the right to share this file and it contains nothing illegal, offensive or copyrighted.</label>
+      <button type="submit" class="btn" {{ 'disabled' if not subjects }}>Upload resource</button>
     </form>
   </section>
 
-  <!-- Question papers -->
   <section class="panel">
     <div class="panel-head">
       <h2>Previous question papers</h2>
@@ -160,33 +147,29 @@
 
     <h3 class="sub-h">Upload a paper</h3>
     <form class="grid-form" method="POST" action="{{ url_for('upload_question_paper') }}" enctype="multipart/form-data">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
         <label for="paper-title">Paper title</label>
-        <input type="text" id="paper-title" name="title" placeholder="e.g. Data Structures" required>
+        <input type="text" id="paper-title" name="title" maxlength="180" placeholder="e.g. Data Structures" required>
       </div>
       <div class="field">
         <label for="paper-department">Department</label>
-        <input type="text" id="paper-department" name="department" placeholder="e.g. Computer Applications" required>
+        <select id="paper-department" name="department" required><option value="">Select department</option>
+          {% for code, name in departments.items() %}<option value="{{ code }}" {{ 'selected' if code == g.account.department }}>{{ name }}</option>{% endfor %}
+        </select>
       </div>
       <div class="field">
         <label for="paper-subject">Subject</label>
-        <input type="text" id="paper-subject" name="subject" placeholder="e.g. Data Structures" required>
+        <select id="paper-subject" name="subject" required>
+          <option value="">Select a catalog subject</option>
+          {% for subject in subjects %}<option>{{ subject }}</option>{% endfor %}
+        </select>
       </div>
       <div class="field">
         <label for="paper-semester">Semester</label>
         <select id="paper-semester" name="semester" required>
           <option value="">Select semester</option>
-          <option value="1">Semester 1</option>
-          <option value="2">Semester 2</option>
-          <option value="3">Semester 3</option>
-          <option value="4">Semester 4</option>
-          <option value="5">Semester 5</option>
-          <option value="6">Semester 6</option>
-          <option value="7">Semester 7</option>
-          <option value="8">Semester 8</option>
-          <option value="9">Semester 9</option>
-          <option value="10">Semester 10</option>
+          {% for number in semesters %}<option value="{{ number }}">Semester {{ number }}</option>{% endfor %}
         </select>
       </div>
       <div class="field">
@@ -203,32 +186,28 @@
       </div>
       <div class="field full">
         <label for="paper-file">Question paper file</label>
-        <input type="file" id="paper-file" name="file" accept=".pdf,.doc,.docx" required>
+        <input type="file" id="paper-file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.png,.jpg,.jpeg" required>
       </div>
-      <button type="submit" class="btn">Upload question paper</button>
+      <label class="rules-check full"><input type="checkbox" name="agree" value="1" required> I confirm I have the right to share this file and it contains nothing illegal, offensive or copyrighted.</label>
+      <button type="submit" class="btn" {{ 'disabled' if not subjects }}>Upload question paper</button>
     </form>
 
     <h3 class="sub-h">Browse papers</h3>
-    <div class="filters">
+    <div class="filters resource-filters" id="question-papers">
       <div class="field search-group">
         <label for="paper-search">Search</label>
-        <input type="text" id="paper-search" placeholder="Search by title"
+        <input type="text" id="paper-search" placeholder="Search by title or subject"
                onkeydown="if(event.key === 'Enter') filterPapers()">
       </div>
+      <label class="field">Department<select id="paper-department-filter">
+        <option value="">All departments</option>
+        {% for code, name in filters.departments.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+      </select></label>
       <div class="field">
         <label for="paper-semester-filter">Semester</label>
         <select id="paper-semester-filter">
           <option value="">All</option>
-          <option value="1">Semester 1</option>
-          <option value="2">Semester 2</option>
-          <option value="3">Semester 3</option>
-          <option value="4">Semester 4</option>
-          <option value="5">Semester 5</option>
-          <option value="6">Semester 6</option>
-          <option value="7">Semester 7</option>
-          <option value="8">Semester 8</option>
-          <option value="9">Semester 9</option>
-          <option value="10">Semester 10</option>
+          {% for number in filters.semesters %}<option value="{{ number }}">Semester {{ number }}</option>{% endfor %}
         </select>
       </div>
       <div class="field">
@@ -243,11 +222,7 @@
         <label for="paper-year-filter">Year</label>
         <select id="paper-year-filter">
           <option value="">All</option>
-          <option value="2026">2026</option>
-          <option value="2025">2025</option>
-          <option value="2024">2024</option>
-          <option value="2023">2023</option>
-          <option value="2022">2022</option>
+          {% for year in filters.years %}<option>{{ year }}</option>{% endfor %}
         </select>
       </div>
       <button type="button" class="btn" onclick="filterPapers()">Search</button>
@@ -255,13 +230,14 @@
 
     <div class="papers-list">
       {% for paper in question_papers %}
-      <div class="paper-card">
+      <div class="paper-card" id="paper-{{ paper.paper_id }}" data-semester="{{ paper.semester }}" data-type="{{ paper.exam_type }}" data-year="{{ paper.exam_year }}" data-department="{{ paper.department }}">
         <svg class="doc-icon" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>
         <div class="paper-details">
           <h3>{{ paper.title }}</h3>
           <p>Semester {{ paper.semester }} <span>|</span> {{ paper.exam_year }} <span>|</span> {{ paper.exam_type }}</p>
-          <p><strong>Subject:</strong> {{ paper.subject }} <span>|</span> <strong>Department:</strong> {{ paper.department }}</p>
+          <p><strong>Subject:</strong> {{ paper.subject }} <span>|</span> <strong>Department:</strong> {{ department_names.get(paper.department, paper.department) }}</p>
           <p><strong>Uploaded by:</strong> {{ paper.uploaded_by }}</p>
+          <p><strong>Date:</strong> {{ paper.uploaded_at.strftime('%d %b %Y') }}</p>
         </div>
         <a href="{{ url_for('download_question_paper', paper_id=paper.paper_id) }}" class="btn ghost">Download</a>
       </div>
@@ -276,7 +252,7 @@
   </section>
 
 </main>
-<footer class="site-foot">&copy; 2026 CampusConnect</footer>
+<footer class="site-foot">&copy; 2026 CampusBridge</footer>
 {% endblock %}
 
 {% block scripts %}
@@ -307,54 +283,26 @@ function showNoResults(boxSel, itemSel, msgId, title) {
     }
 }
 
-function filterResources() {
-    const q = val("search");
-    const subject = val("subject-filter");
-    const sem = val("semester-filter");
-    const type = val("type-filter");
-
-    document.querySelectorAll(".resource-card").forEach(card => {
-        const title = card.querySelector("h3").innerText.toLowerCase();
-        const text = card.innerText.toLowerCase();
-
-        const ok =
-            (!q || title.includes(q)) &&
-            (!subject || text.includes(subject)) &&
-            (!sem || new RegExp("semester: " + sem + "\\b").test(text)) &&
-            (!type || text.includes(type));
-
-        card.style.display = ok ? "flex" : "none";
+function filterCards(prefix, selector, container, emptyTitle, keys) {
+    const q = val(prefix ? "paper-search" : "search");
+    const filters = keys.map(key => [key, val(prefix + key + "-filter")]);
+    document.querySelectorAll(selector).forEach(card => {
+        const matchesFilters = filters.every(([key, value]) =>
+            !value || card.dataset[key].toLowerCase() === value
+        );
+        card.style.display = matchesFilters && (!q || card.textContent.toLowerCase().includes(q)) ? "flex" : "none";
     });
+    showNoResults(container, selector, prefix + "no-results", emptyTitle);
+}
 
-    showNoResults(".resource-grid", ".resource-card", "resource-no-results-message", "No resources found");
+function filterResources() {
+    filterCards("", ".resource-card", ".resource-grid", "No resources found",
+                ["department", "subject", "semester", "type"]);
 }
 
 function filterPapers() {
-    const q = val("paper-search");
-    const sem = val("paper-semester-filter");
-    const examType = val("paper-type-filter");
-    const year = val("paper-year-filter");
-
-    document.querySelectorAll(".paper-card").forEach(paper => {
-        const title = paper.querySelector("h3").innerText.toLowerCase();
-        const text = paper.innerText.toLowerCase();
-
-        const ok =
-            (!q || title.includes(q)) &&
-            (!sem || new RegExp("semester " + sem + "\\b").test(text)) &&
-            (!examType || text.includes(examType)) &&
-            (!year || text.includes(year));
-
-        paper.style.display = ok ? "flex" : "none";
-    });
-
-    showNoResults(".papers-list", ".paper-card", "paper-no-results-message", "No question papers found");
+    filterCards("paper-", ".paper-card", ".papers-list", "No question papers found",
+                ["department", "semester", "type", "year"]);
 }
 </script>
 {% endblock %}
-
-
-
-
-
-

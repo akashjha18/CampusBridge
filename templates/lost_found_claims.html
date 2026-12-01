@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Lost & Found Claims | CampusBridge{% endblock %}
+
+{% block content %}
+<main class="page">
+  <div class="res-head">
+    <h1>Lost &amp; Found Claims</h1>
+    <div class="campus-actions dashboard-actions">
+      <a class="btn ghost" href="{{ url_for('lostandfound') }}">Browse Lost &amp; Found</a>
+    </div>
+  </div>
+  {% for heading, claims, received in [('Claims you received', incoming, true), ('Claims you sent', outgoing, false)] %}
+  <section class="panel">
+    <div class="panel-head"><h2>{{ heading }}</h2></div>
+    {% for claim in claims %}
+    <article class="campus-row" id="claim-{{ claim.claim_id }}">
+      <div class="tags"><span class="tag">{{ {'pending': 'Awaiting review', 'approved': 'Approved', 'rejected': 'Rejected', 'reopened': 'Report reopened', 'returned': 'Returned'}[claim.status] }}</span></div>
+      <h3>{{ claim.title }}</h3>
+      <p class="campus-meta">{{ claim.location }} · {{ 'Claimant' if received else 'Finder' }} {{ claim.claimant if received else claim.finder }}</p>
+      <p class="campus-meta">Requested {{ claim.submitted_at.strftime('%d %b %Y') }}{% if claim.closed_at %} · Closed {{ claim.closed_at.strftime('%d %b %Y') }}{% elif claim.decided_at %} · Reviewed {{ claim.decided_at.strftime('%d %b %Y') }}{% endif %}</p>
+      {% if claim.verification_passed %}<p class="campus-meta">Check question answered correctly.</p>{% endif %}
+      {% if claim.identifying_details %}
+      <p class="campus-message">{{ claim.identifying_details }}</p>
+      {% endif %}
+      {% if claim.status == 'approved' %}
+      {% set contact = claim.claimant_email if received else claim.finder_email %}
+      <p class="campus-message">Contact <a href="mailto:{{ contact }}">{{ contact }}</a> to arrange the return.</p>
+      {% endif %}
+      {% if received and claim.status in ('pending', 'approved') %}
+      <div class="campus-actions">
+        <form class="campus-actions" method="post" action="{{ url_for('decide_claim', item_id=claim.item_id, claim_id=claim.claim_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if claim.status == 'pending' %}
+          <button class="btn" name="action" value="approve">Approve claim</button>
+          <button class="btn ghost" name="action" value="reject">Reject claim</button>
+          {% else %}
+          <button class="btn ghost" name="action" value="reopen">Reopen report</button>
+          {% endif %}
+        </form>
+        {% if claim.status == 'approved' %}
+        <form method="post" action="{{ url_for('resolve_item', item_id=claim.item_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="claim_id" value="{{ claim.claim_id }}">
+          <button type="submit" class="btn">Mark as returned</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </article>
+    {% else %}<p class="empty-state">{{ 'No one has requested a claim on your reports yet.' if received else 'You haven’t requested a claim yet.' }}</p>{% endfor %}
+  </section>
+  {% endfor %}
+</main>
+{% endblock %}

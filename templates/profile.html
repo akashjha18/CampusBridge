@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Your Profile | CampusBridge{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="res-head"><h1>Your profile</h1><p>{{ account.email }} · {{ account.role|capitalize }}</p></div>
+  <section class="panel">
+    <form class="grid-form" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field full">Full name<input name="name" maxlength="120" required value="{{ account.full_name }}"></label>
+      {% if account.role == 'student' %}
+      <label class="field">Semester<select name="semester" required><option value="">Select semester</option>
+        {% for number in semesters %}<option value="{{ number }}" {{ 'selected' if account.semester|string == number|string }}>Semester {{ number }}</option>{% endfor %}
+      </select></label>
+      {% endif %}
+      <div class="full"><button class="btn" type="submit">Save profile</button></div>
+    </form>
+  </section>
+  <section class="panel" id="department">
+    <div class="panel-head"><h2>Department</h2></div>
+    {% if account.department %}
+    <p>{{ department_names.get(account.department, account.department) }} · {{ 'Verified' if account.department_verified else 'Unverified' }}</p>
+    {% endif %}
+    {% if account.requested_department %}
+    <p class="campus-meta">Awaiting approval for {{ department_names.get(account.requested_department, account.requested_department) }}.</p>
+    {% endif %}
+    {% if account.role in ('student', 'teacher') %}
+    <form class="grid-form dashboard-actions" method="post" action="{{ url_for('campus.request_department') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">Request a department<select name="department" required><option value="">Select department</option>
+        {% for code, name in departments.items() %}
+        {% if not account.department_verified or account.department != code %}
+        <option value="{{ code }}" {{ 'selected' if account.requested_department == code }}>{{ name }}</option>
+        {% endif %}
+        {% endfor %}
+      </select></label>
+      <div class="full"><button class="btn" type="submit">Request approval</button></div>
+    </form>
+    {% endif %}
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Change password</h2><p>Changing your password signs you out on all devices.</p></div>
+    <form class="grid-form" method="post" action="{{ url_for('change_password') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field full">Current password<input type="password" name="current_password" autocomplete="current-password" required></label>
+      <label class="field">New password<input type="password" name="new_password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+      <label class="field">Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+      <div class="full"><button class="btn" type="submit">Change password</button></div>
+    </form>
+  </section>
+</main>
+{% endblock %}

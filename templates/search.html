@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Campus Search | CampusBridge{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="res-head"><h1>Campus search</h1><p>Search study resources, question papers, skills and Lost &amp; Found reports.</p></div>
+  <section class="panel">
+    <form class="filters" method="get">
+      <label class="field search-group">Search<input type="search" name="q" maxlength="120" value="{{ term }}" required></label>
+      <label class="field">Category<select name="kind"><option value="">All categories</option>
+        {% for key, config in kinds.items() %}<option value="{{ key }}" {{ 'selected' if key == kind }}>{{ config[0] }}</option>{% endfor %}
+      </select></label>
+      <button class="btn" type="submit">Search</button>
+    </form>
+    {% for key, rows in results.items() if rows %}
+    <section class="campus-row">
+      <h2>{{ kinds[key][0] }}</h2>
+      <ul class="recent-list">
+        {% for row in rows %}
+        <li><div class="rt">
+          {% if key == 'resources' %}<a href="{{ url_for('resources', _anchor='resource-' ~ row.item_id) }}">{{ row.title }}</a>
+          {% elif key == 'papers' %}<a href="{{ url_for('resources', _anchor='paper-' ~ row.item_id) }}">{{ row.title }}</a>
+          {% elif key == 'skills' %}<a href="{{ url_for('skillswap', _anchor='skill-' ~ row.item_id) }}">{{ row.title }}</a>
+          {% else %}<a href="{{ url_for('lostandfound', _anchor='item-' ~ row.item_id) }}">{{ row.title }}</a>{% endif %}
+          <span>{{ row.detail }}</span>
+        </div></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% else %}
+    {% if term %}<p class="empty-state">No results for “{{ term }}”.</p>{% endif %}
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}

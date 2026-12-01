@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Notifications | CampusBridge{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="res-head"><h1>Notifications</h1></div>
+  <section class="panel">
+    {% if items %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn ghost" type="submit">Mark all as read</button>
+    </form>
+    <ul class="recent-list">
+      {% for item in items %}
+      <li><div class="rt">
+        {% if item.destination == 'announcements' %}
+        <a href="{{ url_for('announcements', announcement_id=item.announcement_id) }}">{{ item.message }}</a>
+        {% elif item.destination == 'profile' %}
+        <a href="{{ url_for('campus.profile', _anchor='department') }}">{{ item.message }}</a>
+        {% else %}
+        <a href="{{ url_for(item.destination) if item.destination in ('skillswap', 'lostandfound', 'lost_found_claims') else url_for('dashboard') }}">{{ item.message }}</a>
+        {% endif %}
+        <span>{{ item.created_at.strftime('%d %b %Y') }}{% if not item.read_at %} · Unread{% endif %}</span>
+      </div></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty-state">You're all caught up.</p>{% endif %}
+  </section>
+</main>
+{% endblock %}
