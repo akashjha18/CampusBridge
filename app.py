@@ -137,6 +137,9 @@ def load_account():
 @app.after_request
 def secure_response(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
     if g.get("account"):
         response.cache_control.no_store = True
     return response
