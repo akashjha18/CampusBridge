@@ -282,3 +282,6 @@ a.t-main:hover{border-color:var(--brass)}
 .session-info a{color:var(--indigo);font-weight:700}
 [data-theme="dark"] .session-info a{color:#aab2ff}
 .rate-select{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+/* ---------- Accessibility skip link ---------- */
+.skip-link{position:absolute;left:-9999px;top:8px;z-index:1000;padding:8px 14px;border-radius:8px;background:var(--indigo);color:#fff;font-weight:600;text-decoration:none}
+.skip-link:focus{left:12px}
