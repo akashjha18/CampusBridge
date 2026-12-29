@@ -26,5 +26,5 @@ typing_extensions==4.16.0
 tzdata==2026.3
 Werkzeug==3.1.8
 wrapt==2.5.1
-WTForms==3.3.1
+WTForms==3.3.2
 Pillow==12.2.0
