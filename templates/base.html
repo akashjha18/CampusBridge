@@ -15,6 +15,7 @@
   {% block head %}{% endblock %}
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   {% if request.endpoint in ('home', 'login', 'register') %}
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   {% endif %}
@@ -25,16 +26,16 @@
       CampusBridge
     </a>
     {% if session.get('user_id') %}
-    <nav>
-      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">Dashboard</a>
-      <a href="{{ url_for('resources') }}" class="{{ 'active' if request.endpoint == 'resources' else '' }}">Study resources</a>
-      <a href="{{ url_for('skillswap') }}" class="{{ 'active' if request.endpoint == 'skillswap' else '' }}">SkillSwap</a>
-      <a href="{{ url_for('lostandfound') }}" class="{{ 'active' if request.endpoint == 'lostandfound' else '' }}">Lost &amp; Found</a>
-      <a href="{{ url_for('announcements') }}" class="{{ 'active' if request.endpoint == 'announcements' else '' }}">Announcements</a>
-      <a href="{{ url_for('campus.teachers') }}" class="{{ 'active' if request.endpoint == 'campus.teachers' else '' }}">Teachers</a>
-      <a href="{{ url_for('campus.search') }}" class="{{ 'active' if request.endpoint == 'campus.search' else '' }}">Search</a>
+    <nav aria-label="Primary navigation">
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}"{{ ' aria-current="page"'|safe if request.endpoint == 'dashboard' else '' }}>Dashboard</a>
+      <a href="{{ url_for('resources') }}" class="{{ 'active' if request.endpoint == 'resources' else '' }}"{{ ' aria-current="page"'|safe if request.endpoint == 'resources' else '' }}>Study resources</a>
+      <a href="{{ url_for('skillswap') }}" class="{{ 'active' if request.endpoint == 'skillswap' else '' }}"{{ ' aria-current="page"'|safe if request.endpoint == 'skillswap' else '' }}>SkillSwap</a>
+      <a href="{{ url_for('lostandfound') }}" class="{{ 'active' if request.endpoint == 'lostandfound' else '' }}"{{ ' aria-current="page"'|safe if request.endpoint == 'lostandfound' else '' }}>Lost &amp; Found</a>
+      <a href="{{ url_for('announcements') }}" class="{{ 'active' if request.endpoint == 'announcements' else '' }}"{{ ' aria-current="page"'|safe if request.endpoint == 'announcements' else '' }}>Announcements</a>
+      <a href="{{ url_for('campus.teachers') }}" class="{{ 'active' if request.endpoint == 'campus.teachers' else '' }}"{{ ' aria-current="page"'|safe if request.endpoint == 'campus.teachers' else '' }}>Teachers</a>
+      <a href="{{ url_for('campus.search') }}" class="{{ 'active' if request.endpoint == 'campus.search' else '' }}"{{ ' aria-current="page"'|safe if request.endpoint == 'campus.search' else '' }}>Search</a>
       {% if session.get('role') == 'admin' %}
-      <a href="{{ url_for('campus.admin') }}" class="{{ 'active' if request.endpoint == 'campus.admin' else '' }}">Admin</a>
+      <a href="{{ url_for('campus.admin') }}" class="{{ 'active' if request.endpoint == 'campus.admin' else '' }}"{{ ' aria-current="page"'|safe if request.endpoint == 'campus.admin' else '' }}>Admin</a>
       {% endif %}
     </nav>
     {% endif %}
@@ -61,7 +62,9 @@
     {% endif %}
   {% endwith %}
 
-  {% block content %}{% endblock %}
+  <div id="main-content" tabindex="-1">
+    {% block content %}{% endblock %}
+  </div>
 
   <script>
     document.getElementById("themeBtn").addEventListener("click", function () {
